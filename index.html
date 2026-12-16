@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>นับถอยหลังสอบบาลีสนามหลวง ๒๕๗๐</title>
+  
+  <!-- เชื่อมต่อ Manifest และตั้งค่า PWA -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Sarabun", "Noto Sans Thai", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem;
+      text-align: center;
+      user-select: none;
+    }
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.25rem;
+    }
+    .exam-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+    .exam-date {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-top: -0.75rem;
+    }
+    .countdown-display {
+      margin: 1.5rem 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 220px;
+    }
+    .big-number {
+      font-size: clamp(6.5rem, 28vw, 10rem);
+      font-weight: 800;
+      line-height: 1;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .unit-label {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+    .urgent-time {
+      font-size: clamp(3.2rem, 14vw, 5rem);
+      font-weight: 800;
+      color: #ef4444;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.65rem 1.1rem;
+      border-radius: 0.75rem;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:active { background: var(--border); }
+    button.primary {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    #installBtn { display: none; }
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 1.25rem;
+      width: 100%;
+      max-width: 420px;
+      text-align: left;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .group-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 0.75rem 0 0.4rem;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.4rem;
+    }
+    .preset-grid button {
+      padding: 0.5rem 0.25rem;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="exam-title" id="examTitle">สอบบาลีศึกษา ๗ (บ.ศ. ๗)</div>
+    <div class="exam-date" id="examDateText">วันจันทร์ที่ 8 กุมภาพันธ์ พ.ศ. 2570 เวลา 13:00 น.</div>
+
+    <div class="countdown-display" id="countdownDisplay">
+      <div class="big-number" id="daysCount">--</div>
+      <div class="unit-label" id="unitLabel">วัน</div>
+    </div>
+
+    <div class="controls">
+      <button onclick="openSettings()">เปลี่ยนชั้นประโยค / รอบสอบ</button>
+      <button id="installBtn" class="primary">ติดตั้งแอปลงหน้าจอ</button>
+    </div>
+  </div>
+
+  <!-- หน้าต่างเลือกชั้นประโยค -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>เลือกระดับชั้นสอบ (ปี ๒๕๗๐)</span>
+        <button onclick="closeSettings()" style="padding:0.25rem 0.6rem;">✕</button>
+      </div>
+
+      <div class="group-label">บาลีศึกษา (บ.ศ.) - สอบครั้งที่ ๑</div>
+      <div class="preset-grid">
+        <button onclick="selectExam('สอบบาลีศึกษา ๑-๒ (บ.ศ. ๑-๒)', '2027-03-03T13:00:00+07:00', 'วันพุธที่ 3 มีนาคม พ.ศ. 2570 เวลา 13:00 น.')">บ.ศ. ๑-๒</button>
+        <button onclick="selectExam('สอบบาลีศึกษา ๓ (บ.ศ. ๓)', '2027-03-03T13:00:00+07:00', 'วันพุธที่ 3 มีนาคม พ.ศ. 2570 เวลา 13:00 น.')">บ.ศ. ๓</button>
+        <button onclick="selectExam('สอบบาลีศึกษา ๔ (บ.ศ. ๔)', '2027-03-03T13:00:00+07:00', 'วันพุธที่ 3 มีนาคม พ.ศ. 2570 เวลา 13:00 น.')">บ.ศ. ๔</button>
+        <button onclick="selectExam('สอบบาลีศึกษา ๕ (บ.ศ. ๕)', '2027-03-03T13:00:00+07:00', 'วันพุธที่ 3 มีนาคม พ.ศ. 2570 เวลา 13:00 น.')">บ.ศ. ๕</button>
+        <button onclick="selectExam('สอบบาลีศึกษา ๖ (บ.ศ. ๖)', '2027-02-08T13:00:00+07:00', 'วันจันทร์ที่ 8 กุมภาพันธ์ พ.ศ. 2570 เวลา 13:00 น.')">บ.ศ. ๖</button>
+        <button onclick="selectExam('สอบบาลีศึกษา ๗ (บ.ศ. ๗)', '2027-02-08T13:00:00+07:00', 'วันจันทร์ที่ 8 กุมภาพันธ์ พ.ศ. 2570 เวลา 13:00 น.')">บ.ศ. ๗</button>
+        <button onclick="selectExam('สอบบาลีศึกษา ๘ (บ.ศ. ๘)', '2027-02-11T13:00:00+07:00', 'วันพฤหัสบดีที่ 11 กุมภาพันธ์ พ.ศ. 2570 เวลา 13:00 น.')">บ.ศ. ๘</button>
+        <button onclick="selectExam('สอบบาลีศึกษา ๙ (บ.ศ. ๙)', '2027-02-11T13:00:00+07:00', 'วันพฤหัสบดีที่ 11 กุมภาพันธ์ พ.ศ. 2570 เวลา 13:00 น.')">บ.ศ. ๙</button>
+      </div>
+
+      <div class="group-label">เปรียญธรรม (ป.ธ.) - สอบครั้งที่ ๑</div>
+      <div class="preset-grid">
+        <button onclick="selectExam('สอบเปรียญธรรม ๑-๒ (ป.ธ. ๑-๒)', '2027-03-03T13:00:00+07:00', 'วันพุธที่ 3 มีนาคม พ.ศ. 2570 เวลา 13:00 น.')">ป.ธ. ๑-๒</button>
+        <button onclick="selectExam('สอบเปรียญธรรม ๓ (ป.ธ. ๓)', '2027-03-03T13:00:00+07:00', 'วันพุธที่ 3 มีนาคม พ.ศ. 2570 เวลา 13:00 น.')">ป.ธ. ๓</button>
+        <button onclick="selectExam('สอบเปรียญธรรม ๔ (ป.ธ. ๔)', '2027-03-03T13:00:00+07:00', 'วันพุธที่ 3 มีนาคม พ.ศ. 2570 เวลา 13:00 น.')">ป.ธ. ๔</button>
+        <button onclick="selectExam('สอบเปรียญธรรม ๕ (ป.ธ. ๕)', '2027-03-03T13:00:00+07:00', 'วันพุธที่ 3 มีนาคม พ.ศ. 2570 เวลา 13:00 น.')">ป.ธ. ๕</button>
+        <button onclick="selectExam('สอบเปรียญธรรม ๖ (ป.ธ. ๖)', '2027-02-08T13:00:00+07:00', 'วันจันทร์ที่ 8 กุมภาพันธ์ พ.ศ. 2570 เวลา 13:00 น.')">ป.ธ. ๖</button>
+        <button onclick="selectExam('สอบเปรียญธรรม ๗ (ป.ธ. ๗)', '2027-02-08T13:00:00+07:00', 'วันจันทร์ที่ 8 กุมภาพันธ์ พ.ศ. 2570 เวลา 13:00 น.')">ป.ธ. ๗</button>
+        <button onclick="selectExam('สอบเปรียญธรรม ๘ (ป.ธ. ๘)', '2027-02-11T13:00:00+07:00', 'วันพฤหัสบดีที่ 11 กุมภาพันธ์ พ.ศ. 2570 เวลา 13:00 น.')">ป.ธ. ๘</button>
+        <button onclick="selectExam('สอบเปรียญธรรม ๙ (ป.ธ. ๙)', '2027-02-11T13:00:00+07:00', 'วันพฤหัสบดีที่ 11 กุมภาพันธ์ พ.ศ. 2570 เวลา 13:00 น.')">ป.ธ. ๙</button>
+      </div>
+
+      <div class="group-label">สอบครั้งที่ ๒ (สอบซ่อม / สอบข้างหลัง)</div>
+      <button style="width:100%;" onclick="selectExam('สอบบาลีสนามหลวง ครั้งที่ ๒ (สอบซ่อม)', '2027-05-01T13:00:00+07:00', 'วันเสาร์ที่ 1 พฤษภาคม พ.ศ. 2570 เวลา 13:00 น.')">
+        สอบครั้งที่ ๒ — ๑ พฤษภาคม ๒๕๗๐
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_STATE = {
+      title: 'สอบบาลีศึกษา ๗ (บ.ศ. ๗)',
+      target: '2027-02-08T13:00:00+07:00',
+      dateText: 'วันจันทร์ที่ 8 กุมภาพันธ์ พ.ศ. 2570 เวลา 13:00 น.'
+    };
+
+    let state = JSON.parse(localStorage.getItem('paliExamState')) || DEFAULT_STATE;
+
+    function renderMeta() {
+      document.getElementById('examTitle').textContent = state.title;
+      document.getElementById('examDateText').textContent = state.dateText;
+    }
+
+    function updateCountdown() {
+      const now = new Date().getTime();
+      const targetTime = new Date(state.target).getTime();
+      const diff = targetTime - now;
+      const display = document.getElementById('countdownDisplay');
+
+      if (diff <= 0) {
+        display.innerHTML = `<div class="big-number" style="font-size:3.5rem;color:#22c55e;">ถึงวันสอบแล้ว</div>`;
+        return;
+      }
+
+      const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
+      if (diff <= threeDaysMs) {
+        const hours = Math.floor(diff / (1000 * 60 * 60));
+        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        display.innerHTML = `
+          <div class="urgent-time">${hours} ชม. ${String(minutes).padStart(2, '0')} น.</div>
+          <div class="unit-label">โค้งสุดท้ายก่อนเข้าห้องสอบ</div>
+        `;
+      } else {
+        const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+        display.innerHTML = `
+          <div class="big-number">${days}</div>
+          <div class="unit-label">วัน</div>
+        `;
+      }
+    }
+
+    function selectExam(title, target, dateText) {
+      state = { title, target, dateText };
+      localStorage.setItem('paliExamState', JSON.stringify(state));
+      renderMeta();
+      updateCountdown();
+      closeSettings();
+    }
+
+    function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
+    function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+
+    renderMeta();
+    updateCountdown();
+    setInterval(updateCountdown, 10000);
+
+    // ลงทะเบียน Service Worker สำหรับ PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(console.error);
+      });
+    }
+
+    // จับอีเวนต์ปุ่มติดตั้งแอปของ Chrome
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') installBtn.style.display = 'none';
+      deferredPrompt = null;
+    });
+  </script>
+</body>
+</html>
